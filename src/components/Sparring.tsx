@@ -6,6 +6,10 @@ import { SPARRING_ID, fetchSparring, supabase, upsertSparring } from '../supabas
 import { useIsAdmin } from '../RoleContext'
 import '../sparring.css'
 
+/** On sparring.<domain> the board owns the root; elsewhere it lives under /sparring. */
+export const onSparringHost = window.location.hostname.startsWith('sparring.')
+export const SPARRING_BASE = onSparringHost ? '' : '/sparring'
+
 const load = async () => (await fetchSparring()) ?? seedSparring()
 const label = (p: SparringPartai) => `${p.kind} ${p.no}`
 const ROWS = [COURTS.slice(0, 3), COURTS.slice(3)]
@@ -108,7 +112,7 @@ export function Sparring() {
               disabled={!isAdmin} onClick={() => save(s => ({ ...s, format: f }))}>{FORMATS[f].label}</button>
           ))}
         </div>
-        {!isAdmin && <a className="sp-login" href="/sparring/login">Masuk sebagai admin untuk mengisi</a>}
+        {!isAdmin && <a className="sp-login" href={`${SPARRING_BASE}/login`}>Masuk sebagai admin untuk mengisi</a>}
       </header>
 
       {err && <p className="sp-err" role="alert">{err}</p>}

@@ -5,7 +5,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { App } from './App'
 import { AuthGate } from './AuthGate'
 import { SecretLanding } from './components/SecretLanding'
-import { Sparring } from './components/Sparring'
+import { SPARRING_BASE, Sparring, onSparringHost } from './components/Sparring'
 import './App.css'
 
 const qc = new QueryClient()
@@ -14,10 +14,11 @@ const qc = new QueryClient()
 // Branching here instead of inside App keeps the public page clear of the auth
 // gate and of App's session hooks — it reads one roster row and nothing else.
 // Anyone may view /admin; AuthGate only decides who gets to edit.
-const isAdminApp = /^\/admin(\/|$)/.test(window.location.pathname)
-// The friendly-match board stands alone at /sparring: its own router so
-// /sparring/login lands back on the board, and no matchmaking chrome around it.
-const isSparring = /^\/sparring(\/|$)/.test(window.location.pathname)
+// The friendly-match board stands alone, at /sparring or on its own sparring.*
+// subdomain (where it owns the whole host): its own router so <base>/login lands
+// back on the board, and no matchmaking chrome around it.
+const isSparring = onSparringHost || /^\/sparring(\/|$)/.test(window.location.pathname)
+const isAdminApp = !isSparring && /^\/admin(\/|$)/.test(window.location.pathname)
 
 // Anything outside the two public pages goes back to the front door rather than
 // rendering the landing under a URL that does not exist. Done before render so
@@ -36,7 +37,7 @@ createRoot(document.getElementById('root')!).render(
           <AuthGate><App /></AuthGate>
         </BrowserRouter>
       ) : isSparring ? (
-        <BrowserRouter basename="/sparring">
+        <BrowserRouter basename={SPARRING_BASE || undefined}>
           <AuthGate><Sparring /></AuthGate>
         </BrowserRouter>
       ) : <SecretLanding />}
