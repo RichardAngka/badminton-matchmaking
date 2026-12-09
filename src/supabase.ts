@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import type { AppState, Match, Player, TournamentState } from './types'
+import type { AppState, Match, Player, SparringState, TournamentState } from './types'
 import type { MemberLists } from './members'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string
@@ -135,4 +135,25 @@ export async function upsertMembers(lists: MemberLists): Promise<MemberLists> {
   )
   if (error) throw new Error(error.message)
   return lists
+}
+
+// ── Sparring (Uncrown vs PB SOR) ─────────────────────────────────────────────
+// ponytail: one more row in `tournaments`, same reasoning as MEMBERS_ID above.
+export const SPARRING_ID = 'sparring'
+
+/** null when nothing has been saved yet; throws when the read itself failed. */
+export async function fetchSparring(): Promise<SparringState | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase.from('tournaments').select('state').eq('id', SPARRING_ID).maybeSingle()
+  if (error) throw new Error(error.message)
+  return (data?.state as SparringState) ?? null
+}
+
+export async function upsertSparring(state: SparringState): Promise<void> {
+  if (!supabase) return
+  const { error } = await supabase.from('tournaments').upsert(
+    { id: SPARRING_ID, state, updated_at: new Date().toISOString() },
+    { onConflict: 'id' },
+  )
+  if (error) throw new Error(error.message)
 }
