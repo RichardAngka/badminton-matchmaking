@@ -156,3 +156,22 @@ export interface TournamentState {
   lineups?: Partial<Record<TeamId, Partial<Record<Day, Slot[]>>>>
   rundown?: Rundown  // absent = DEFAULT_RUNDOWN
 }
+
+// ── Sparring / friendly match (/internal/sparring) ───────────────────────────
+// Uncrown (a) vs PB SOR (b). Players are strings keyed by partai + slot, never
+// by name: the same first name appears on both sides.
+export type SparringFormat = '2x21' | 'rubber' | 'single42'
+
+export interface SparringPartai {
+  id: string                 // 'MD1' … 'MD30', 'WD1' … 'WD5'
+  kind: 'MD' | 'WD'
+  no: number
+  a: [string, string]
+  b: [string, string]
+  present: [boolean, boolean, boolean, boolean]  // a0, a1, b0, b1
+  court?: string
+  status: 'waiting' | 'playing' | 'done'
+  sets?: [number, number][]  // points [a, b] per set
+}
+
+export interface SparringState { format: SparringFormat; partai: SparringPartai[] }
