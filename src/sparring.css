@@ -59,16 +59,6 @@
 .sp-empty { color: var(--dim); font-size: 13px; }
 .sp-no { font-weight: 700; font-size: 12.5px; color: var(--teal); white-space: nowrap; }
 
-.sp-hint {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius);
-  background: var(--gold-bg); color: var(--gold-2); font-size: 13.5px;
-}
-.sp-hint button {
-  font: inherit; font-size: 12.5px; color: var(--muted); background: none;
-  border: 1px solid var(--border-s); border-radius: var(--radius-sm); padding: 4px 10px; cursor: pointer;
-}
-
 /* The hall: two rows of three courts, i in front, j behind, as on the floor. */
 .sp-hall { display: grid; gap: 10px; }
 .sp-courtrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -111,25 +101,33 @@
   box-shadow: 0 0 0 1px var(--gold-dim), 0 8px 28px -12px rgba(212, 175, 55, .55);
 }
 .sp-court.live .sp-court-id { color: var(--gold); }
-.sp-court.target { border: 1px dashed var(--gold); }
-.sp-court.target .sp-court-free { color: var(--gold-2); font-weight: 600; }
-@media (prefers-reduced-motion: no-preference) {
-  .sp-court.target { animation: sp-beckon 1.6s ease-in-out infinite; }
-}
-@keyframes sp-beckon { 50% { box-shadow: 0 0 0 3px var(--gold-bg); } }
 .sp-court:disabled { cursor: default; }
-.sp-court:not(.live):not(.target):disabled { opacity: .78; }
+.sp-court:not(.live):disabled { opacity: .78; }
 
 /* Ready queue */
 .sp-ready, .sp-absen, .sp-done { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.sp-ready button, .sp-done button {
+.sp-ready li {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
+  padding: 10px 12px; border-radius: var(--radius);
+  background: var(--card); border: 1px solid var(--gold-dim);
+}
+.sp-ready .sp-pairline { flex: 1 1 200px; }
+/* Free courts as buttons on the row itself: one tap places the partai. */
+.sp-put { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-put button {
+  font: inherit; font-family: var(--display); font-size: 19px; line-height: 1;
+  min-width: 46px; min-height: 40px; padding: 0 10px; cursor: pointer;
+  color: var(--text); background: var(--field); border: 1px solid var(--gold); border-radius: var(--radius-sm);
+}
+.sp-put button:hover { background: var(--gold-bg); }
+.sp-full { font-size: 12.5px; color: var(--dim); }
+.sp-done button {
   width: 100%; display: flex; align-items: baseline; gap: 12px; text-align: left;
   font: inherit; color: var(--text); cursor: pointer;
   padding: 12px 14px; border-radius: var(--radius);
   background: var(--card); border: 1px solid var(--border-s);
 }
-.sp-ready button.on { border-color: var(--gold); background: var(--gold-bg); }
-.sp-ready button:disabled, .sp-done button:disabled { cursor: default; }
+.sp-done button:disabled { cursor: default; }
 .sp-pairline { font-size: 14px; font-weight: 600; }
 .sp-pairline em { font-style: normal; font-weight: 400; color: var(--dim); margin: 0 4px; }
 
@@ -151,6 +149,7 @@
   padding: 7px 10px; min-height: 36px; border-radius: var(--radius-sm);
   background: transparent; border: 1px solid var(--border-s); cursor: pointer;
 }
+.sp-pair .sp-both { color: var(--green); border-style: dashed; padding: 7px 8px; }
 .sp-pair button.here { color: #06140E; background: var(--green); border-color: var(--green); }
 .sp-pair button:disabled { cursor: default; }
 .sp-count { text-align: right; font-size: 12.5px; color: var(--dim); }

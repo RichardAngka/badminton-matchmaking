@@ -13,7 +13,6 @@ const ROWS = [COURTS.slice(0, 3), COURTS.slice(3)]
 export function Sparring() {
   const isAdmin = useIsAdmin()
   const qc = useQueryClient()
-  const [pick, setPick] = useState<string | null>(null)     // ready partai waiting for a court
   const [open, setOpen] = useState<string | null>(null)     // partai in the score dialog
   const [draft, setDraft] = useState<string[][]>([])
   const [search, setSearch] = useState('')
@@ -58,9 +57,13 @@ export function Sparring() {
     } catch (e) { setErr((e as Error).message) }
   }
 
-  const toggle = (id: string, i: number) => save(s => ({
-    ...s, partai: s.partai.map(p => p.id !== id || p.status !== 'waiting' ? p
-      : { ...p, present: p.present.map((v, j) => j === i ? !v : v) as SparringPartai['present'] }),
+  // Marks the given slots; if all of them are already in, unmarks them instead.
+  const toggle = (id: string, slots: number[]) => save(s => ({
+    ...s, partai: s.partai.map(p => {
+      if (p.id !== id || p.status !== 'waiting') return p
+      const on = !slots.every(i => p.present[i])
+      return { ...p, present: p.present.map((v, j) => slots.includes(j) ? on : v) as SparringPartai['present'] }
+    }),
   }))
 
   const need = FORMATS[state.format].sets
@@ -86,7 +89,6 @@ export function Sparring() {
     && (!q || [...p.a, ...p.b].some(n => n.toLowerCase().includes(q))))
   const done = state.partai.filter(p => p.status === 'done')
   const live = (c: string) => state.partai.find(p => p.status === 'playing' && p.court === c)
-  const picked = byId(pick)
   const scoring = byId(open)
 
   return (
@@ -116,33 +118,22 @@ export function Sparring() {
           <h2 id="sp-courts">Lapangan</h2>
           <span>{free.length} kosong</span>
         </div>
-        {picked && (
-          <p className="sp-hint">
-            {free.length ? `Ketuk lapangan kosong untuk ${label(picked)}.` : `Semua lapangan terpakai. ${label(picked)} menunggu.`}
-            <button onClick={() => setPick(null)}>Batal</button>
-          </p>
-        )}
         <div className="sp-hall">
           {ROWS.map(row => (
             <div key={row[0]} className="sp-courtrow">
               {row.map(c => {
                 const p = live(c)
-                const target = !p && !!picked
                 return (
-                  <button key={c} className={`sp-court${p ? ' live' : ''}${target ? ' target' : ''}`}
-                    disabled={!isAdmin || (!p && !picked)}
-                    aria-label={p ? `${c}: ${label(p)}, ketuk untuk isi skor` : target ? `Pakai ${c} untuk ${label(picked!)}` : `${c} kosong`}
-                    onClick={() => {
-                      if (p) return openScore(p)
-                      if (picked) { save(s => assign(s, picked.id, c)); setPick(null) }
-                    }}>
+                  <button key={c} className={`sp-court${p ? ' live' : ''}`} disabled={!isAdmin || !p}
+                    aria-label={p ? `${c}: ${label(p)}, ketuk untuk isi skor` : `${c} kosong`}
+                    onClick={() => p && openScore(p)}>
                     <span className="sp-court-id">{c}</span>
                     {p ? <>
                       <span className="sp-court-partai">{label(p)}</span>
                       <span className="sp-half">{p.a.join(' / ')}</span>
                       <span className="sp-net" aria-hidden />
                       <span className="sp-half">{p.b.join(' / ')}</span>
-                    </> : <span className="sp-court-free">{target ? `Taruh ${label(picked!)}` : 'Kosong'}</span>}
+                    </> : <span className="sp-court-free">Kosong</span>}
                   </button>
                 )
               })}
@@ -160,11 +151,15 @@ export function Sparring() {
         <ul className="sp-ready">
           {ready.map(p => (
             <li key={p.id}>
-              <button className={pick === p.id ? 'on' : ''} aria-pressed={pick === p.id} disabled={!isAdmin}
-                onClick={() => setPick(pick === p.id ? null : p.id)}>
-                <span className="sp-no">{label(p)}</span>
-                <span className="sp-pairline">{p.a.join(' / ')} <em>vs</em> {p.b.join(' / ')}</span>
-              </button>
+              <span className="sp-no">{label(p)}</span>
+              <span className="sp-pairline">{p.a.join(' / ')} <em>vs</em> {p.b.join(' / ')}</span>
+              {isAdmin && (
+                <span className="sp-put" role="group" aria-label={`Taruh ${label(p)} di lapangan`}>
+                  {free.length ? free.map(c => (
+                    <button key={c} aria-label={`Taruh ${label(p)} di ${c}`} onClick={() => save(s => assign(s, p.id, c))}>{c}</button>
+                  )) : <span className="sp-full">Lapangan penuh</span>}
+                </span>
+              )}
             </li>
           ))}
         </ul>
@@ -188,9 +183,14 @@ export function Sparring() {
                     const n = [...p.a, ...p.b][i]
                     return (
                       <button key={i} className={p.present[i] ? 'here' : ''} aria-pressed={p.present[i]}
-                        disabled={!isAdmin} onClick={() => { toggle(p.id, i); if (q) setSearch('') }}>{n}</button>
+                        disabled={!isAdmin} onClick={() => { toggle(p.id, [i]); if (q) setSearch('') }}>{n}</button>
                     )
                   })}
+                  {isAdmin && (
+                    <button className={`sp-both${side.every(i => p.present[i]) ? ' here' : ''}`}
+                      aria-label={`${side.every(i => p.present[i]) ? 'Batalkan' : 'Tandai'} keduanya hadir: ${side.map(i => [...p.a, ...p.b][i]).join(' dan ')}`}
+                      onClick={() => { toggle(p.id, [...side]); if (q) setSearch('') }}>✓✓</button>
+                  )}
                 </div>
               ))}
               <span className="sp-count">{p.present.filter(Boolean).length}/4</span>
