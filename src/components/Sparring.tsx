@@ -156,7 +156,18 @@ export function Sparring() {
           {ready.map(p => (
             <li key={p.id}>
               <span className="sp-no">{label(p)}</span>
-              <span className="sp-pairline">{p.a.join(' / ')} <em>vs</em> {p.b.join(' / ')}</span>
+              {isAdmin ? (
+                /* Names stay tappable here: unmarking one sends the partai back to Absen. */
+                <span className="sp-pairline sp-chips">
+                  {[...p.a, ...p.b].map((n, i) => (
+                    <span key={i} className="sp-chipwrap">
+                      {i === 2 && <em>vs</em>}
+                      <button className="sp-chip" aria-pressed="true" aria-label={`${n} hadir, ketuk untuk batalkan`}
+                        onClick={() => toggle(p.id, [i])}>{n}</button>
+                    </span>
+                  ))}
+                </span>
+              ) : <span className="sp-pairline">{p.a.join(' / ')} <em>vs</em> {p.b.join(' / ')}</span>}
               {isAdmin && (
                 <span className="sp-put" role="group" aria-label={`Taruh ${label(p)} di lapangan`}>
                   {free.length ? free.map(c => (
