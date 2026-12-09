@@ -18,6 +18,7 @@ import { InternalBracket } from './components/InternalBracket'
 import { InternalLineup } from './components/InternalLineup'
 import { InternalAbsen } from './components/InternalAbsen'
 import { InternalRundown } from './components/InternalRundown'
+import { InternalSparring } from './components/InternalSparring'
 import { matchCostByPlayer, playerTotal } from './ledgerMath'
 import { useCaptainTeam, useIsAdmin } from './RoleContext'
 import { clickable, useDialog } from './ui'
@@ -29,6 +30,7 @@ const INTERNAL_TABS: [string, string][] = [
   ['/internal/lineup', 'Line-up'],
   ['/internal/jadwal', 'Jadwal'],
   ['/internal/absen', 'Absen'],  // admin + captains, filtered at render
+  ['/internal/sparring', 'Sparring'],
 ]
 
 const TODAY = new Date().toLocaleDateString('en-CA')  // YYYY-MM-DD, valid for date column
@@ -63,6 +65,7 @@ export function App() {
     '/internal/lineup': 'internal',
     '/internal/jadwal': 'internal',
     '/internal/absen': 'internal',
+    '/internal/sparring': 'internal',
   }
   const TAB_ROUTE: Record<Tab, string> = {
     lapangan: '/',
@@ -743,6 +746,7 @@ export function App() {
                 : pathname === '/internal/lineup' ? <InternalLineup />
                 : pathname === '/internal/jadwal' ? <InternalRundown />
                 : pathname === '/internal/absen' ? <InternalAbsen />
+                : pathname === '/internal/sparring' ? <InternalSparring />
                 : <InternalMatch />}
             </>
           )}
