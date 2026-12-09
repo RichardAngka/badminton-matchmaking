@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { App } from './App'
 import { AuthGate } from './AuthGate'
 import { SecretLanding } from './components/SecretLanding'
+import { Sparring } from './components/Sparring'
 import './App.css'
 
 const qc = new QueryClient()
@@ -14,13 +15,16 @@ const qc = new QueryClient()
 // gate and of App's session hooks — it reads one roster row and nothing else.
 // Anyone may view /admin; AuthGate only decides who gets to edit.
 const isAdminApp = /^\/admin(\/|$)/.test(window.location.pathname)
+// The friendly-match board stands alone at /sparring: its own router so
+// /sparring/login lands back on the board, and no matchmaking chrome around it.
+const isSparring = /^\/sparring(\/|$)/.test(window.location.pathname)
 
 // Anything outside the two public pages goes back to the front door rather than
 // rendering the landing under a URL that does not exist. Done before render so
 // there is no flash of the wrong page; /admin polices its own paths inside App.
 const PUBLIC_PATHS = ['/', '/rank']
 const here = window.location.pathname.replace(/\/+$/, '') || '/'
-if (!isAdminApp && !PUBLIC_PATHS.includes(here)) window.location.replace('/')
+if (!isAdminApp && !isSparring && !PUBLIC_PATHS.includes(here)) window.location.replace('/')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -30,6 +34,10 @@ createRoot(document.getElementById('root')!).render(
            move cost one attribute rather than a rewrite of its tab table. */
         <BrowserRouter basename="/admin">
           <AuthGate><App /></AuthGate>
+        </BrowserRouter>
+      ) : isSparring ? (
+        <BrowserRouter basename="/sparring">
+          <AuthGate><Sparring /></AuthGate>
         </BrowserRouter>
       ) : <SecretLanding />}
     </QueryClientProvider>

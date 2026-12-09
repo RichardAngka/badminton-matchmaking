@@ -67,3 +67,7 @@ export function tally(s: SparringState) {
   for (const p of s.partai) { const w = winner(p, s.format); if (w) t[w]++ }
   return t
 }
+
+/** Undo a court assignment (wrong court, players not ready after all): back to the ready list. */
+export const unassign = (s: SparringState, id: string) =>
+  edit(s, id, x => ({ ...x, status: 'waiting', court: undefined, sets: undefined }))

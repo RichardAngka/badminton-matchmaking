@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { assign, COURTS, freeCourts, isReady, seedSparring, setScore, tally, winner } from './sparring.ts'
+import { assign, COURTS, freeCourts, isReady, seedSparring, setScore, tally, unassign, winner } from './sparring.ts'
 
 const s = seedSparring()
 assert.equal(s.partai.filter(p => p.kind === 'MD').length, 30)
@@ -32,4 +32,7 @@ assert.equal(w([[21, 10], [18, 21]], 'single42'), 'a')
 t = setScore(t, 'MD1', [[21, 10], [21, 15]])
 assert.equal(freeCourts(t).includes('i1'), true)     // score frees the court
 assert.deepEqual(tally(t), { a: 1, b: 0 })
+const u = unassign(assign(ready('MD1'), 'MD1', 'i2'), 'MD1')
+assert.equal(freeCourts(u).includes('i2'), true)       // unassign frees the court
+assert.equal(isReady(u.partai[0]), true)              // and puts it back in the ready list
 console.log('ok')
