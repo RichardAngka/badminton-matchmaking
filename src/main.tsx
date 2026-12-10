@@ -38,7 +38,7 @@ createRoot(document.getElementById('root')!).render(
         </BrowserRouter>
       ) : isSparring ? (
         <BrowserRouter basename={SPARRING_BASE || undefined}>
-          <AuthGate><Sparring /></AuthGate>
+          <AuthGate sparring><Sparring /></AuthGate>
         </BrowserRouter>
       ) : <SecretLanding />}
     </QueryClientProvider>
