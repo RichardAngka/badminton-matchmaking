@@ -5,7 +5,6 @@ import { COURTS, tally, winner } from './sparring'
 const W = 1080, H = 1920, X = 72
 const SERIF = '"Instrument Serif", "Times New Roman", serif'
 const SANS = 'Inter, system-ui, sans-serif'
-export const STORY_HOST = 'sparring.pbsor.org'
 
 const C = {
   gold: '#D4AF37', gold2: '#F4E5A8', goldDim: '#8A6A17', text: '#FAFAF8',
@@ -65,7 +64,15 @@ export async function drawStory(s: SparringState): Promise<HTMLCanvasElement> {
   const top = 560, bottom = 1700
   const rowH = Math.min(54, Math.floor((bottom - top) / Math.max(done.length, 1)))
   const fs = Math.max(16, Math.round(rowH * .52))
-  const noW = fs * 3.6, setsW = fs * 8, sideW = (W - 2 * X - noW - setsW - 24) / 2
+  // Scores are never cut: the sets column takes the width of the longest score; names give way instead.
+  const sets = done.map(p => (p.sets ?? []).map(x => x.join('-')).join('  '))
+  let setsFs = fs, setsW = 0
+  for (; setsFs > 12; setsFs--) {
+    g.font = `800 ${setsFs}px ${SANS}`
+    setsW = Math.max(0, ...sets.map(x => g.measureText(x).width)) + 24
+    if (setsW <= (W - 2 * X) * .38) break
+  }
+  const noW = fs * 3.6, sideW = (W - 2 * X - noW - setsW) / 2
   done.forEach((p, i) => {
     const y = top + i * rowH + rowH * .7
     const w = winner(p, s.format)
@@ -73,18 +80,17 @@ export async function drawStory(s: SparringState): Promise<HTMLCanvasElement> {
     g.textAlign = 'left'; g.fillStyle = C.teal; g.font = `800 ${fs - 2}px ${SANS}`
     g.fillText(`${p.kind} ${p.no}`, X, y)
     g.fillStyle = w === 'a' ? C.text : C.muted
-    g.fillText(fit(g, p.a.join(' / '), sideW, w === 'a' ? 800 : 500, fs, 14), X + noW, y)
+    g.fillText(fit(g, p.a.join(' / '), sideW - 12, w === 'a' ? 800 : 500, fs, 14), X + noW, y)
     g.textAlign = 'right'; g.fillStyle = w === 'b' ? C.text : C.muted
-    g.fillText(fit(g, p.b.join(' / '), sideW, w === 'b' ? 800 : 500, fs, 14), W - X, y)
-    g.textAlign = 'center'; g.fillStyle = C.green
-    g.fillText(fit(g, (p.sets ?? []).map(x => x.join('-')).join('  '), setsW, 800, fs, 14), X + noW + sideW + 12 + setsW / 2, y)
+    g.fillText(fit(g, p.b.join(' / '), sideW - 12, w === 'b' ? 800 : 500, fs, 14), W - X, y)
+    g.textAlign = 'center'; g.fillStyle = C.green; g.font = `800 ${setsFs}px ${SANS}`
+    g.fillText(sets[i], X + noW + sideW + setsW / 2, y)
   })
   g.textAlign = 'center'
   if (!done.length) { g.fillStyle = C.dim; g.font = `500 28px ${SANS}`; g.fillText('Belum ada partai selesai.', W / 2, top + 60) }
 
-  // Mini footer: the address, quiet.
   g.fillStyle = C.dim; g.font = `500 22px ${SANS}`
-  g.fillText(`${STORY_HOST} · update ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB`, W / 2, 1752)
+  g.fillText(`Update ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB`, W / 2, 1752)
   return cv
 }
 
