@@ -4,6 +4,7 @@ import type { SparringFormat, SparringPartai, SparringState } from '../types'
 import { COURTS, FORMATS, assign, freeCourts, isReady, seedSparring, setScore, tally, unassign, winner } from '../sparring'
 import { SPARRING_ID, fetchSparring, supabase, upsertSparring } from '../supabase'
 import { useIsAdmin } from '../RoleContext'
+import { shareStory } from '../sparringStory'
 import '../sparring.css'
 
 /** On sparring.<domain> the board owns the root; elsewhere it lives under /sparring. */
@@ -112,6 +113,9 @@ export function Sparring() {
               disabled={!isAdmin} onClick={() => save(s => ({ ...s, format: f }))}>{FORMATS[f].label}</button>
           ))}
         </div>
+        <button className="sp-story" onClick={() => shareStory(state).catch(e => setErr((e as Error).message))}>
+          Bagikan ke Story
+        </button>
         {!isAdmin && <a className="sp-login" href={`${SPARRING_BASE}/login`}>Masuk sebagai admin untuk mengisi</a>}
       </header>
 
