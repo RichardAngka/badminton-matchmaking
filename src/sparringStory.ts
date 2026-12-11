@@ -42,63 +42,49 @@ export async function drawStory(s: SparringState): Promise<HTMLCanvasElement> {
   const playing = s.partai.filter(p => p.status === 'playing').length
 
   g.textAlign = 'center'; g.textBaseline = 'alphabetic'
-  g.fillStyle = C.gold; g.font = `600 28px ${SANS}`; g.letterSpacing = '6px'
-  g.fillText('FRIENDLY MATCH · GOR ANUGRAH', W / 2, 300)
+  g.fillStyle = C.gold; g.font = `600 26px ${SANS}`; g.letterSpacing = '6px'
+  g.fillText('FRIENDLY MATCH · GOR ANUGRAH', W / 2, 250)
   g.letterSpacing = '0px'
 
-  g.font = `400 72px ${SERIF}`; g.fillStyle = C.muted
-  g.textAlign = 'right'; g.fillText('Uncrown', W / 2 - 40, 410)
-  g.textAlign = 'left'; g.fillText('PB SOR', W / 2 + 40, 410)
-  g.textAlign = 'center'; g.fillStyle = C.dim; g.font = `400 44px ${SERIF}`; g.fillText('vs', W / 2, 408)
-
-  const gold = g.createLinearGradient(0, 440, 0, 660)
+  // One scoreline, as on the board: teams on the edges, the tally in the middle.
+  g.font = `400 64px ${SERIF}`; g.fillStyle = C.muted
+  g.textAlign = 'left'; g.fillText('Uncrown', X, 400)
+  g.textAlign = 'right'; g.fillText('PB SOR', W - X, 400)
+  const gold = g.createLinearGradient(0, 270, 0, 420)
   gold.addColorStop(0, C.gold2); gold.addColorStop(.48, C.gold); gold.addColorStop(1, C.goldDim)
-  g.fillStyle = gold; g.font = `400 280px ${SERIF}`
-  g.textAlign = 'right'; g.fillText(String(t.a), W / 2 - 70, 660)
-  g.textAlign = 'left'; g.fillText(String(t.b), W / 2 + 70, 660)
-  g.textAlign = 'center'; g.fillStyle = C.dim; g.font = `400 140px ${SERIF}`; g.fillText('–', W / 2, 620)
+  g.fillStyle = gold; g.font = `400 190px ${SERIF}`
+  g.textAlign = 'right'; g.fillText(String(t.a), W / 2 - 46, 420)
+  g.textAlign = 'left'; g.fillText(String(t.b), W / 2 + 46, 420)
+  g.textAlign = 'center'; g.fillStyle = C.dim; g.font = `400 96px ${SERIF}`; g.fillText('–', W / 2, 390)
 
-  g.fillStyle = C.muted; g.font = `500 30px ${SANS}`
-  g.fillText(`${done.length} dari ${s.partai.length} partai selesai · ${playing} dari ${COURTS.length} lapangan main`, W / 2, 740)
+  g.fillStyle = C.muted; g.font = `500 28px ${SANS}`
+  g.fillText(`${done.length} dari ${s.partai.length} partai selesai · ${playing} dari ${COURTS.length} lapangan main`, W / 2, 490)
+  g.fillStyle = 'rgba(250,250,248,.16)'; g.fillRect(X, 530, W - 2 * X, 2)
 
-  g.fillStyle = 'rgba(250,250,248,.16)'; g.fillRect(X, 800, W - 2 * X, 2)
-
-  // Results: as many rows as fit between the scoreline and the address block.
-  const top = 860, bottom = 1470, rowH = 52
-  const room = Math.floor((bottom - top) / rowH)
-  const shown = done.length > room ? done.slice(0, room - 1) : done
-  const noW = 96, setsW = 210, sideW = (W - 2 * X - noW - setsW - 24) / 2
-  shown.forEach((p, i) => {
-    const y = top + i * rowH + 20
+  // Every finished partai: rows shrink to fit, so the full list always makes the story.
+  const top = 560, bottom = 1700
+  const rowH = Math.min(54, Math.floor((bottom - top) / Math.max(done.length, 1)))
+  const fs = Math.max(16, Math.round(rowH * .52))
+  const noW = fs * 3.6, setsW = fs * 8, sideW = (W - 2 * X - noW - setsW - 24) / 2
+  done.forEach((p, i) => {
+    const y = top + i * rowH + rowH * .7
     const w = winner(p, s.format)
-    g.textAlign = 'left'; g.fillStyle = C.teal; g.font = `800 24px ${SANS}`
+    if (i % 2) { g.fillStyle = 'rgba(250,250,248,.035)'; g.fillRect(X - 12, top + i * rowH, W - 2 * X + 24, rowH) }
+    g.textAlign = 'left'; g.fillStyle = C.teal; g.font = `800 ${fs - 2}px ${SANS}`
     g.fillText(`${p.kind} ${p.no}`, X, y)
     g.fillStyle = w === 'a' ? C.text : C.muted
-    g.fillText(fit(g, p.a.join(' / '), sideW, w === 'a' ? 800 : 500, 26), X + noW, y)
+    g.fillText(fit(g, p.a.join(' / '), sideW, w === 'a' ? 800 : 500, fs, 14), X + noW, y)
     g.textAlign = 'right'; g.fillStyle = w === 'b' ? C.text : C.muted
-    g.fillText(fit(g, p.b.join(' / '), sideW, w === 'b' ? 800 : 500, 26), W - X, y)
+    g.fillText(fit(g, p.b.join(' / '), sideW, w === 'b' ? 800 : 500, fs, 14), W - X, y)
     g.textAlign = 'center'; g.fillStyle = C.green
-    g.fillText(fit(g, (p.sets ?? []).map(x => x.join('-')).join('  '), setsW, 800, 26), X + noW + sideW + 12 + setsW / 2, y)
+    g.fillText(fit(g, (p.sets ?? []).map(x => x.join('-')).join('  '), setsW, 800, fs, 14), X + noW + sideW + 12 + setsW / 2, y)
   })
-  g.textAlign = 'center'; g.fillStyle = C.dim; g.font = `500 28px ${SANS}`
-  if (!done.length) g.fillText('Belum ada partai selesai — pantau skornya live.', W / 2, top + 40)
-  else if (shown.length < done.length) g.fillText(`+${done.length - shown.length} partai lainnya di ${STORY_HOST}`, W / 2, top + shown.length * rowH + 20)
+  g.textAlign = 'center'
+  if (!done.length) { g.fillStyle = C.dim; g.font = `500 28px ${SANS}`; g.fillText('Belum ada partai selesai.', W / 2, top + 60) }
 
-  // The address is the call to action: a gold ticket, loud enough to read at a glance.
-  const tw = 760, th = 132, tx = (W - tw) / 2, ty = 1530
-  g.fillStyle = C.dim; g.font = `600 26px ${SANS}`; g.letterSpacing = '5px'
-  g.fillText('SKOR LIVE DI', W / 2, ty - 28)
-  g.letterSpacing = '0px'
-  g.shadowColor = 'rgba(212,175,55,.55)'; g.shadowBlur = 60
-  const ticket = g.createLinearGradient(tx, ty, tx + tw, ty + th)
-  ticket.addColorStop(0, C.gold2); ticket.addColorStop(.5, C.gold); ticket.addColorStop(1, C.goldDim)
-  g.fillStyle = ticket; g.beginPath(); g.roundRect(tx, ty, tw, th, th / 2); g.fill()
-  g.shadowBlur = 0
-  g.fillStyle = '#10100A'; g.font = `800 56px ${SANS}`; g.textBaseline = 'middle'
-  g.fillText(STORY_HOST, W / 2, ty + th / 2 + 2)
-  g.textBaseline = 'alphabetic'
-  g.fillStyle = C.dim; g.font = `500 24px ${SANS}`
-  g.fillText(`Update ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB`, W / 2, ty + th + 52)
+  // Mini footer: the address, quiet.
+  g.fillStyle = C.dim; g.font = `500 22px ${SANS}`
+  g.fillText(`${STORY_HOST} · update ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB`, W / 2, 1752)
   return cv
 }
 
