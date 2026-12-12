@@ -17,3 +17,12 @@
 .ba-title span { color: var(--muted); font-size: 13px; }
 .ba-badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-s); color: var(--muted); }
 .ba-badge.on { color: var(--gold); border-color: var(--gold); }
+.ba-field { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+.ba-field input:not([type=file]) { min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 16px;
+  background: var(--card); color: var(--text); border: 1px solid var(--border-s); }
+.ba-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ba-row input:not([type=file]) { flex: 1 1 200px; }
+.ba-cover { max-width: 100%; max-height: 240px; object-fit: cover; border-radius: 10px; }
+.ba-editor { min-height: 320px; padding: 12px 0; border-radius: 12px; background: var(--card); border: 1px solid var(--border-s); }
+.ba-editor .bn-editor { background: transparent; }
+.ba-actions { display: flex; flex-wrap: wrap; gap: 8px; position: sticky; bottom: 0; padding: 12px 0; background: var(--bg); }

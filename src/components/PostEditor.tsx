@@ -1,0 +1,142 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCreateBlockNote } from '@blocknote/react'
+import { BlockNoteView } from '@blocknote/mantine'
+import '@blocknote/core/fonts/inter.css'
+import '@blocknote/mantine/style.css'
+import { deletePost, fetchPostById, savePost, uploadBlogImage } from '../supabase'
+import { slugFor } from '../blog'
+import type { Post } from '../types'
+
+// Loaded only through React.lazy from BlogAdmin: BlockNote + Mantine are heavy
+// and must never reach a visitor reading a post.
+
+export default function PostEditor() {
+  const { id = '' } = useParams()
+  const { data: post, error, isLoading } = useQuery({
+    queryKey: ['posts', id], queryFn: () => fetchPostById(id), staleTime: Infinity,
+  })
+  if (isLoading) return <main className="ba-main"><p className="ba-note">Memuat…</p></main>
+  if (error) return <main className="ba-main"><p className="ba-err">{(error as Error).message}</p></main>
+  if (!post) return <main className="ba-main"><p className="ba-note">Post tidak ditemukan. <Link to="/">Kembali</Link></p></main>
+  return <Form post={post} />
+}
+
+type Fields = Pick<Post, 'title' | 'slug' | 'summary' | 'event_date' | 'cover_url' | 'published'>
+
+function Form({ post }: { post: Post }) {
+  const qc = useQueryClient()
+  const navigate = useNavigate()
+  const [f, setF] = useState<Fields>({
+    title: post.title, slug: post.slug, summary: post.summary, event_date: post.event_date,
+    cover_url: post.cover_url, published: post.published,
+  })
+  const [dirty, setDirty] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [note, setNote] = useState('')
+  const editor = useCreateBlockNote({
+    initialContent: post.content?.length ? (post.content as never) : undefined,
+    uploadFile: uploadBlogImage,
+  })
+
+  const set = <K extends keyof Fields>(k: K, v: Fields[K]) => { setF(x => ({ ...x, [k]: v })); setDirty(true) }
+
+  // Unsaved work: warn before the tab closes or reloads.
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault() }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
+
+  async function save(published = f.published) {
+    setErr(''); setNote('')
+    const title = f.title.trim(), slug = f.slug.trim()
+    if (!slug) return setErr('Slug wajib diisi.')
+    if (published && !title) return setErr('Judul wajib diisi sebelum terbit.')
+    setBusy(true)
+    try {
+      const content = editor.document
+      // ponytail: html is admin-authored and RLS limits writers to app_metadata admins; sanitize if authorship ever widens.
+      const html = editor.blocksToHTMLLossy(content)
+      await savePost(post.id, { ...f, title, slug, published, content: content as unknown[], html })
+      // Only now is it safe to drop the typed state's "unsaved" mark.
+      setF(x => ({ ...x, title, slug, published }))
+      setDirty(false)
+      setNote(published ? 'Tersimpan & terbit.' : 'Tersimpan.')
+      qc.invalidateQueries({ queryKey: ['posts', 'all'] })
+    } catch (e) {
+      setErr((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function cover(file: File | undefined) {
+    if (!file) return
+    setBusy(true); setErr('')
+    try { set('cover_url', await uploadBlogImage(file)) } catch (e) { setErr((e as Error).message) }
+    finally { setBusy(false) }
+  }
+
+  async function remove() {
+    if (!confirm(`Hapus "${f.title}"? Tidak bisa dibatalkan.`)) return
+    try {
+      await deletePost(post.id)
+      setDirty(false)
+      qc.invalidateQueries({ queryKey: ['posts'] })
+      navigate('/')
+    } catch (e) { setErr((e as Error).message) }
+  }
+
+  const back = (e: React.MouseEvent) => {
+    if (dirty && !confirm('Ada perubahan yang belum disimpan. Tinggalkan halaman?')) e.preventDefault()
+  }
+
+  return (
+    <main className="ba-main ba-edit">
+      <Link to="/" onClick={back} className="ba-side">← Semua post</Link>
+
+      <label className="ba-field">Judul
+        <input value={f.title} onChange={e => set('title', e.target.value)} />
+      </label>
+      <label className="ba-field">Slug (alamat: /blog/{f.slug || '…'})
+        <span className="ba-row">
+          <input value={f.slug} onChange={e => set('slug', e.target.value)} />
+          <button type="button" className="btn btn-ghost" onClick={() => set('slug', slugFor(f.title, Date.now()))}>dari judul</button>
+        </span>
+      </label>
+      <label className="ba-field">Ringkasan (satu kalimat, tampil di kartu & preview WhatsApp)
+        <input value={f.summary ?? ''} onChange={e => set('summary', e.target.value || null)} />
+      </label>
+      <label className="ba-field">Tanggal acara
+        <input type="date" value={f.event_date ?? ''} onChange={e => set('event_date', e.target.value || null)} />
+      </label>
+      <div className="ba-field">Foto sampul
+        {f.cover_url && <img className="ba-cover" src={f.cover_url} alt="" />}
+        <span className="ba-row">
+          <input type="file" accept="image/*" onChange={e => cover(e.target.files?.[0])} />
+          {f.cover_url && <button type="button" className="btn btn-ghost" onClick={() => set('cover_url', null)}>Hapus sampul</button>}
+        </span>
+      </div>
+
+      <div className="ba-editor">
+        <BlockNoteView editor={editor} theme="dark" onChange={() => setDirty(true)} />
+      </div>
+
+      {err && <p className="ba-err" role="alert">{err}</p>}
+      {note && <p className="ba-note" role="status">{note}</p>}
+
+      <div className="ba-actions">
+        <button className="btn btn-primary" disabled={busy} onClick={() => save()}>Simpan</button>
+        <button className="btn btn-ghost" disabled={busy} onClick={() => save(!f.published)}>
+          {f.published ? 'Batalkan terbit' : 'Terbitkan'}
+        </button>
+        {f.published && !dirty && <a className="btn btn-ghost" href={`/blog/${f.slug}`} target="_blank" rel="noreferrer">Lihat post</a>}
+        <button className="btn btn-danger" disabled={busy} onClick={remove}>Hapus</button>
+      </div>
+    </main>
+  )
+}

@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { Link, Route, Routes, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createDraft, deletePost, listAllPosts, savePost, supabase } from '../supabase'
 import { useIsEditor } from '../RoleContext'
 import type { Post } from '../types'
 import '../blog-admin.css'
+
+const PostEditor = lazy(() => import('./PostEditor'))
 
 /** /admin: the achievements blog editor. Only app_metadata admins get past the door. */
 export function BlogAdmin() {
@@ -18,7 +20,7 @@ export function BlogAdmin() {
       {editor ? (
         <Routes>
           <Route path="/" element={<PostList />} />
-          <Route path="/posts/:id" element={<p className="ba-note">Editor menyusul.</p>} />
+          <Route path="/posts/:id" element={<Suspense fallback={<p className="ba-main ba-note">Memuat editor…</p>}><PostEditor /></Suspense>} />
         </Routes>
       ) : <NotEditor />}
     </div>
