@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchPublishedPost, listPublishedPosts } from '../supabase'
-import type { PostCard } from '../types'
+import type { Post, PostCard } from '../types'
 import { IG, SPONSORS } from './SecretLanding'
 
 // Public achievements pages. They render the HTML stored on save and must never
@@ -72,6 +72,11 @@ export function BlogPost({ slug }: { slug: string }) {
       </section>
     )
   }
+  return <PostView post={post} />
+}
+
+/** What a visitor sees for one post. Shared with the editor's Pratinjau, so the preview can't drift from the real page. */
+export function PostView({ post }: { post: Pick<Post, 'title' | 'summary' | 'cover_url' | 'event_date' | 'html'> }) {
   return (
     <article className="sx-post">
       {post.cover_url && <img className="sx-post-cover" src={post.cover_url} alt="" fetchPriority="high" />}

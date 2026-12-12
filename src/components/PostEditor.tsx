@@ -8,6 +8,8 @@ import '@blocknote/mantine/style.css'
 import { deletePost, fetchPostById, savePost, uploadBlogImage } from '../supabase'
 import { cleanSlug, slugFor } from '../blog'
 import type { Post } from '../types'
+import { useDialog } from '../ui'
+import { PostView } from './Blog'
 
 // Loaded only through React.lazy from BlogAdmin: BlockNote + Mantine are heavy
 // and must never reach a visitor reading a post.
@@ -36,6 +38,7 @@ function Form({ post }: { post: Post }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [note, setNote] = useState('')
+  const [preview, setPreview] = useState<string | null>(null)  // body HTML at the moment Pratinjau was opened
   const editor = useCreateBlockNote({
     initialContent: post.content?.length ? (post.content as never) : undefined,
     uploadFile: uploadBlogImage,
@@ -148,8 +151,27 @@ function Form({ post }: { post: Post }) {
           {f.published ? 'Batalkan terbit' : 'Terbitkan'}
         </button>
         {f.published && !dirty && <a className="btn btn-ghost" href={`/blog/${f.slug}`} target="_blank" rel="noreferrer">Lihat post</a>}
+        <button className="btn btn-ghost" onClick={() => setPreview(editor.blocksToHTMLLossy(editor.document))}>Pratinjau</button>
         <button className="btn btn-danger" disabled={busy} onClick={remove}>Hapus</button>
       </div>
+
+      {preview !== null && (
+        <Preview post={{ ...f, html: preview }} onClose={() => setPreview(null)} />
+      )}
     </main>
+  )
+}
+
+/** The post exactly as visitors will see it, from what is in the editor now — saved or not. */
+function Preview({ post, onClose }: { post: Parameters<typeof PostView>[0]['post']; onClose: () => void }) {
+  const dialog = useDialog(onClose)
+  return (
+    <div className="ba-preview" {...dialog} aria-label="Pratinjau post">
+      <div className="ba-preview-bar">
+        <span>Pratinjau — tampilan untuk pengunjung. Belum tentu sudah disimpan.</span>
+        <button className="btn btn-primary" onClick={onClose}>Tutup</button>
+      </div>
+      <div className="sx-page"><PostView post={post} /></div>
+    </div>
   )
 }
