@@ -34,7 +34,7 @@
     }
   ],
   "functions": {
-    "api/post-meta.mts": {
+    "api/post-meta.ts": {
       "includeFiles": "dist/index.html"
     }
   }

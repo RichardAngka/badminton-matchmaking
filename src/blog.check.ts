@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { cleanSlug, fitWithin, slugFor } from './blog.ts'
-import { GET, injectMeta } from '../api/post-meta.mts'
+import { GET, injectMeta } from '../api/post-meta.ts'
 import { readFileSync } from 'node:fs'
 
 assert.equal(slugFor('PB SOR Juara Sirnas Medan 2026', 0), 'pb-sor-juara-sirnas-medan-2026')
