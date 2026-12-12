@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { fitWithin, slugFor } from './blog.ts'
-import { injectMeta } from '../api/post-meta.ts'
+import { GET, injectMeta } from '../api/post-meta.ts'
+import { readFileSync } from 'node:fs'
 
 assert.equal(slugFor('PB SOR Juara Sirnas Medan 2026', 0), 'pb-sor-juara-sirnas-medan-2026')
 assert.equal(slugFor('Résultats: Ganda Putra!!', 0), 'resultats-ganda-putra')
@@ -18,5 +19,32 @@ assert.ok(out.includes('property="og:image" content="https://x/c.jpg"'))
 assert.ok(!out.includes('og:description'))
 assert.ok(!out.includes('<B>'))
 assert.ok(!injectMeta(page, { title: 'T', summary: 'S', cover_url: null }, 'u').includes('og:image'))
+
+// GET: needs a built dist/index.html (npm run build). Supabase is stubbed.
+const plain = readFileSync('dist/index.html', 'utf8')
+process.env.VITE_SUPABASE_URL = 'https://db.example'
+process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'k'
+const realFetch = globalThis.fetch
+const stub = (impl: () => Promise<Response>) => { globalThis.fetch = impl as typeof fetch }
+const get = (slug: string) => GET(new Request(`https://pbsor.org/api/post-meta?slug=${encodeURIComponent(slug)}`))
+
+stub(async () => Response.json([{ title: 'Juara Sirnas', summary: 'Dua gelar', cover_url: 'https://x/c.jpg' }]))
+let res = await get('juara-sirnas')
+assert.equal(res.status, 200)
+let body = await res.text()
+assert.ok(body.includes('content="Juara Sirnas"'))
+assert.ok(body.includes('content="https://pbsor.org/blog/juara-sirnas"'))
+assert.match(res.headers.get('content-type') ?? '', /text\/html/)
+
+stub(async () => Response.json([]))                      // unknown or unpublished
+res = await get('nope')
+assert.equal(res.status, 200)
+assert.equal(await res.text(), plain)
+
+stub(async () => { throw new Error('down') })            // Supabase unreachable
+res = await get('juara-sirnas')
+assert.equal(res.status, 200)
+assert.equal(await res.text(), plain)
+globalThis.fetch = realFetch
 
 console.log('ok')
