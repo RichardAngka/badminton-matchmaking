@@ -31,3 +31,23 @@
 .ba-preview-bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center;
   justify-content: space-between; gap: 8px; padding: 10px 16px; font-size: 13px; color: var(--muted);
   background: var(--card); border-bottom: 1px solid var(--border-s); }
+/* Drawer menu: a 3-line toggle; the panel slides in from the right over a dim backdrop. */
+.ba-drawer > summary { display: grid; align-content: center; justify-items: center; gap: 5px;
+  width: 44px; height: 44px; cursor: pointer; list-style: none; border-radius: 10px; }
+.ba-drawer > summary::-webkit-details-marker { display: none; }
+.ba-drawer > summary:hover { background: var(--card); }
+.ba-drawer > summary span { width: 20px; height: 2px; border-radius: 2px; background: var(--text); }
+.ba-drawer-back { position: fixed; inset: 0; z-index: 900; background: rgba(0, 0, 0, .55); }
+.ba-drawer-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 901; width: min(300px, 86vw);
+  display: flex; flex-direction: column; padding: 20px 16px; gap: 2px; overflow-y: auto;
+  background: var(--card); border-left: 1px solid var(--border-s); animation: ba-slide 200ms ease-out; }
+@keyframes ba-slide { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .ba-drawer-panel { animation: none; } }
+.ba-drawer-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px 12px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.ba-drawer-panel a, .ba-drawer-panel button { display: flex; align-items: center; min-height: 48px; padding: 0 12px;
+  border-radius: 10px; font: inherit; font-size: 16px; color: var(--text); text-decoration: none;
+  background: none; border: 0; text-align: left; cursor: pointer; }
+.ba-drawer-panel a:hover, .ba-drawer-panel button:hover { background: var(--card-lo); }
+.ba-drawer-panel a[aria-current='page'] { color: var(--gold); }
+.ba-drawer-panel .ba-drawer-x { min-height: 44px; width: 44px; justify-content: center; padding: 0; font-size: 26px; color: var(--muted); }
+.ba-drawer-panel .ba-drawer-out { margin-top: auto; color: var(--red); }

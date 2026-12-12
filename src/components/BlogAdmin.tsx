@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
-import { Link, Route, Routes, useNavigate } from 'react-router-dom'
+import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createDraft, deletePost, listAllPosts, savePost, supabase } from '../supabase'
 import { useIsEditor } from '../RoleContext'
@@ -15,7 +15,7 @@ export function BlogAdmin() {
     <div className="ba-page">
       <header className="ba-bar">
         <Link className="ba-brand" to="/"><img src="/Logo PB SOR.png" alt="" /> Admin blog</Link>
-        <a className="ba-side" href="/match">Matchmaking →</a>
+        <Drawer editor={editor} />
       </header>
       {editor ? (
         <Routes>
@@ -24,6 +24,36 @@ export function BlogAdmin() {
         </Routes>
       ) : <NotEditor />}
     </div>
+  )
+}
+
+/**
+ * The admin's menu, as a drawer from the right on every screen size.
+ * ponytail: <details> is the open state, toggle and keyboard semantics for free
+ * (same trick as the landing's menu); Escape and the backdrop just close it.
+ */
+function Drawer({ editor }: { editor: boolean }) {
+  const { pathname } = useLocation()
+  const close = (e: { currentTarget: Element }) => { (e.currentTarget.closest('details') as HTMLDetailsElement).open = false }
+  return (
+    <details className="ba-drawer" onKeyDown={e => { if (e.key === 'Escape') close(e) }}>
+      <summary aria-label="Menu"><span /><span /><span /></summary>
+      <div className="ba-drawer-back" onClick={close} />
+      <nav className="ba-drawer-panel" onClick={e => { if ((e.target as Element).closest('a, button')) close(e) }}>
+        <div className="ba-drawer-head">
+          <span>Menu</span>
+          <button type="button" className="ba-drawer-x" aria-label="Tutup menu">×</button>
+        </div>
+        <Link to="/" aria-current={pathname === '/' ? 'page' : undefined}>Post</Link>
+        <a href="/blog" target="_blank" rel="noreferrer">Lihat blog ↗</a>
+        <a href="/match">Matchmaking</a>
+        <a href="/sparring">Sparring</a>
+        <a href="/" target="_blank" rel="noreferrer">Situs utama ↗</a>
+        {editor && (
+          <button type="button" className="ba-drawer-out" onClick={() => supabase?.auth.signOut()}>Keluar</button>
+        )}
+      </nav>
+    </details>
   )
 }
 
