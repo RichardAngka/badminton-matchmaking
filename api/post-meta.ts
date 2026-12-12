@@ -30,17 +30,32 @@ export function injectMeta(html: string, post: MetaPost, url: string): string {
  * Unknown, unpublished or unreachable → the plain shell, always 200: the page
  * itself then shows "not found" or retries; a preview is never worth an error.
  */
+/**
+ * The built SPA shell. Disk first (bundled via vercel.json includeFiles; also
+ * dodges Deployment Protection, which answers a self-fetch on previews with 401),
+ * then the site's own /index.html when the file was not bundled — production
+ * crashed with ENOENT before this fallback existed.
+ */
+async function shell(origin: string): Promise<{ html: string; from: 'disk' | 'fetch' }> {
+  try {
+    return { html: readFileSync(join(process.cwd(), 'dist/index.html'), 'utf8'), from: 'disk' }
+  } catch {
+    const res = await fetch(`${origin}/index.html`)
+    if (!res.ok) throw new Error(`index.html ${res.status}`)
+    return { html: await res.text(), from: 'fetch' }
+  }
+}
+
 export async function GET(req: Request): Promise<Response> {
-  // Read from disk, not fetched over HTTP: previews behind Vercel Deployment
-  // Protection would answer a self-fetch with 401.
-  const html = readFileSync(join(process.cwd(), 'dist/index.html'), 'utf8')
+  const url = new URL(req.url)
+  const { html, from } = await shell(url.origin)
   const page = (body: string) => new Response(body, {
     headers: {
       'content-type': 'text/html; charset=utf-8',
       'cache-control': 'public, s-maxage=300, stale-while-revalidate=86400',
+      'x-shell': from,  // which source served the shell; for diagnosing deploys
     },
   })
-  const url = new URL(req.url)
   const slug = url.searchParams.get('slug') ?? ''
   const base = process.env.VITE_SUPABASE_URL
   const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.VITE_SUPABASE_ANON_KEY

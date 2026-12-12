@@ -49,6 +49,16 @@ stub(async () => { throw new Error('down') })            // Supabase unreachable
 res = await get('juara-sirnas')
 assert.equal(res.status, 200)
 assert.equal(await res.text(), plain)
+// No dist/index.html next to the function (as on Vercel when includeFiles misses):
+// fetch the shell from the site itself instead of crashing.
+const here = process.cwd()
+process.chdir('/tmp')
+stub((async (u: string) => String(u).endsWith('/index.html') ? new Response(plain) : Response.json([])) as never)
+res = await get('nope')
+assert.equal(res.status, 200)
+assert.equal(await res.text(), plain)
+assert.equal(res.headers.get('x-shell'), 'fetch')
+process.chdir(here)
 globalThis.fetch = realFetch
 
 console.log('ok')
