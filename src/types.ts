@@ -175,3 +175,19 @@ export interface SparringPartai {
 }
 
 export interface SparringState { format: SparringFormat; partai: SparringPartai[] }
+
+// ── Achievements blog ────────────────────────────────────────────────────────
+export interface Post {
+  id: string
+  slug: string
+  title: string
+  summary: string | null
+  cover_url: string | null
+  event_date: string | null  // YYYY-MM-DD
+  content: unknown[] | null  // BlockNote document
+  html: string | null
+  published: boolean
+  updated_at: string
+}
+
+export type PostCard = Pick<Post, 'slug' | 'title' | 'summary' | 'cover_url' | 'event_date'>

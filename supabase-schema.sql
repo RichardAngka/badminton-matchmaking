@@ -53,3 +53,48 @@ INSERT INTO storage.buckets (id, name, public) VALUES ('players', 'players', tru
 
 CREATE POLICY "players photo upload" ON storage.objects
   FOR INSERT TO authenticated WITH CHECK (bucket_id = 'players');
+
+
+-- ── Achievements blog (/blog, /admin) ────────────────────────────────────────
+-- Run this section once. Writers are checked against app_metadata, never
+-- user_metadata: sign-up is open and any account can rewrite its own
+-- user_metadata, while app_metadata is only settable from SQL / service role.
+CREATE TABLE IF NOT EXISTS posts (
+  id          UUID         DEFAULT gen_random_uuid() PRIMARY KEY,
+  slug        TEXT         UNIQUE NOT NULL,
+  title       TEXT         NOT NULL,
+  summary     TEXT,
+  cover_url   TEXT,
+  event_date  DATE,
+  content     JSONB,        -- BlockNote document, for editing
+  html        TEXT,         -- rendered on save; what the public page shows
+  published   BOOLEAN      NOT NULL DEFAULT false,
+  created_at  TIMESTAMPTZ  DEFAULT NOW(),
+  updated_at  TIMESTAMPTZ  DEFAULT NOW()
+);
+
+ALTER TABLE posts ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "read published or admin" ON posts FOR SELECT
+  USING (published OR (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+CREATE POLICY "admin insert" ON posts FOR INSERT
+  WITH CHECK ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+CREATE POLICY "admin update" ON posts FOR UPDATE
+  USING ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+CREATE POLICY "admin delete" ON posts FOR DELETE
+  USING ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+-- ponytail: replaced or removed images are not deleted; clean the bucket by hand if it grows.
+INSERT INTO storage.buckets (id, name, public) VALUES ('blog', 'blog', true)
+  ON CONFLICT (id) DO NOTHING;
+
+CREATE POLICY "blog image upload" ON storage.objects
+  FOR INSERT TO authenticated
+  WITH CHECK (bucket_id = 'blog' AND (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+-- Grant blog admin. Name the accounts by email on purpose — never copy
+-- user_metadata.role, which anyone can set on themselves. The admin must sign
+-- out and back in afterwards to get a token that carries the role.
+--   UPDATE auth.users
+--     SET raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}'
+--     WHERE email IN ('ADMIN_EMAIL_HERE');

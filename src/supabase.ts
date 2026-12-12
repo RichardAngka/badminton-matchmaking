@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
-import type { AppState, Match, Player, SparringState, TournamentState } from './types'
+import type { AppState, Match, Player, Post, PostCard, SparringState, TournamentState } from './types'
+import { shrinkImage, slugFor } from './blog'
 import type { MemberLists } from './members'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string
@@ -156,4 +157,79 @@ export async function upsertSparring(state: SparringState): Promise<void> {
     { onConflict: 'id' },
   )
   if (error) throw new Error(error.message)
+}
+
+// ── Achievements blog ────────────────────────────────────────────────────────
+// RLS does the gatekeeping: anon sees published rows only, writes need an
+// app_metadata admin (see supabase-schema.sql).
+const BLOG_BUCKET = 'blog'
+const CARD_COLS = 'slug,title,summary,cover_url,event_date'
+
+const newestFirst = <T extends { order: (c: string, o: object) => T }>(q: T) =>
+  q.order('event_date', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false })
+
+export async function listPublishedPosts(limit?: number): Promise<PostCard[]> {
+  if (!supabase) return []
+  let q = newestFirst(supabase.from('posts').select(CARD_COLS).eq('published', true))
+  if (limit) q = q.limit(limit)
+  const { data, error } = await q
+  if (error) throw new Error(error.message)
+  return data as PostCard[]
+}
+
+export async function fetchPublishedPost(slug: string): Promise<Post | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase.from('posts').select('*')
+    .eq('slug', slug).eq('published', true).maybeSingle()
+  if (error) throw new Error(error.message)
+  return data as Post | null
+}
+
+export async function listAllPosts(): Promise<Post[]> {
+  if (!supabase) return []
+  const { data, error } = await newestFirst(supabase.from('posts').select('*'))
+  if (error) throw new Error(error.message)
+  return data as Post[]
+}
+
+export async function fetchPostById(id: string): Promise<Post | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase.from('posts').select('*').eq('id', id).maybeSingle()
+  if (error) throw new Error(error.message)
+  return data as Post | null
+}
+
+/** Inserts an untitled draft and returns its id. */
+export async function createDraft(): Promise<string> {
+  if (!supabase) throw new Error('Supabase belum dikonfigurasi')
+  const { data, error } = await supabase.from('posts')
+    .insert({ title: 'Tanpa judul', slug: slugFor('', Date.now()), published: false })
+    .select('id').single()
+  if (error) throw new Error(error.message)
+  return data.id as string
+}
+
+export async function savePost(id: string, patch: Partial<Omit<Post, 'id'>>): Promise<void> {
+  if (!supabase) throw new Error('Supabase belum dikonfigurasi')
+  const { error } = await supabase.from('posts')
+    .update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id)
+  if (error?.code === '23505') throw new Error('Slug sudah dipakai post lain — ganti slug-nya.')
+  if (error) throw new Error(error.message)
+}
+
+export async function deletePost(id: string): Promise<void> {
+  if (!supabase) throw new Error('Supabase belum dikonfigurasi')
+  const { error } = await supabase.from('posts').delete().eq('id', id)
+  if (error) throw new Error(error.message)
+}
+
+/** Shrinks, uploads to the blog bucket and returns the public URL. Throws on failure. */
+export async function uploadBlogImage(file: File): Promise<string> {
+  if (!supabase) throw new Error('Supabase belum dikonfigurasi')
+  const blob = await shrinkImage(file)
+  const ext = blob === file ? (file.name.split('.').pop()?.toLowerCase() || 'bin') : 'jpg'
+  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+  const { error } = await supabase.storage.from(BLOG_BUCKET).upload(path, blob, { contentType: blob.type || file.type })
+  if (error) throw new Error(error.message)
+  return supabase.storage.from(BLOG_BUCKET).getPublicUrl(path).data.publicUrl
 }
