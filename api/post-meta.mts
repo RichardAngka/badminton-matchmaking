@@ -1,6 +1,10 @@
 // Link previews for /blog/<slug>: messaging apps don't run JS, so the post's
 // title and cover must be in the HTML the server sends. vercel.json rewrites
 // /blog/:slug here and bundles dist/index.html with this function.
+// .mts, not .ts: Vercel compiles .ts with the repo tsconfig (module ESNext) into a
+// .js file that Node then loads as CommonJS (package.json has no "type"), so the
+// function died on its first `import` — FUNCTION_INVOCATION_FAILED on every call.
+// .mts compiles to .mjs, which every Node version loads as an ES module.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
