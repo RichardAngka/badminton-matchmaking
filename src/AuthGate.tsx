@@ -11,7 +11,13 @@ const CAPTAINS: Record<string, TeamId> = {
   'captain1@sor.com': 1, 'captain2@sor.com': 2, 'captain3@sor.com': 3, 'captain4@sor.com': 4,
 }
 
-export function AuthGate({ children, heading = 'Papan matchmaking' }: { children: React.ReactNode; heading?: string }) {
+// Admins of the sparring board only: they edit sparring.* (and /sparring) but are
+// plain viewers in /match. Created in Supabase with no metadata, like captains.
+const SPARRING_ADMINS = ['admin@uncrown.com']
+
+export function AuthGate({ children, heading = 'Papan matchmaking', sparring = false }: {
+  children: React.ReactNode; heading?: string; sparring?: boolean
+}) {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -34,9 +40,10 @@ export function AuthGate({ children, heading = 'Papan matchmaking' }: { children
   if (session) {
     // Nothing left to log into; drop them at the dashboard.
     if (pathname === '/login') return <Navigate to="/" replace />
+    const mail = session.user.email?.toLowerCase() ?? ''
     const role = {
-      admin: session.user.user_metadata?.role === 'admin',
-      team: CAPTAINS[session.user.email?.toLowerCase() ?? ''] ?? null,
+      admin: session.user.user_metadata?.role === 'admin' || (sparring && SPARRING_ADMINS.includes(mail)),
+      team: CAPTAINS[mail] ?? null,
       editor: session.user.app_metadata?.role === 'admin',
     }
     return <RoleCtx.Provider value={role}>{children}</RoleCtx.Provider>

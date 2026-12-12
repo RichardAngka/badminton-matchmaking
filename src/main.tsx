@@ -42,7 +42,7 @@ function Root() {
     case 'match':
       return <BrowserRouter basename={base}><AuthGate><App /></AuthGate></BrowserRouter>
     case 'sparring':
-      return <BrowserRouter basename={base}><AuthGate><Sparring /></AuthGate></BrowserRouter>
+      return <BrowserRouter basename={base}><AuthGate sparring><Sparring /></AuthGate></BrowserRouter>
     case 'blogAdmin':
       return <RouterProvider router={blogRouter!} />
     case 'landing':
