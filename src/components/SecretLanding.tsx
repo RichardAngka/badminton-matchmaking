@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { Gender, TourLevel, TourPlayer, TournamentState } from '../types'
 import { LEVELS, applyJersey, seedState } from '../internalMatch'
 import { fetchTournament } from '../supabase'
+import { BlogList, BlogPost, LatestPosts } from './Blog'
 import '../secret.css'
 
 // Divisions split by gender, and each one shows whichever tiers actually hold
@@ -13,7 +14,7 @@ const LABEL: Record<TourLevel, string> = {
 }
 const DIVISIONS: [string, Gender][] = [['Men', 'M'], ['Women', 'F']]
 
-const IG = 'https://www.instagram.com/pb.sor/'
+export const IG = 'https://www.instagram.com/pb.sor/'
 const RANK_URL = '/rank'
 
 // Court footage behind the hero mark — the squad photo stands in for it for
@@ -135,15 +136,19 @@ function Face({ p }: { p: TourPlayer }) {
     : <span className="sx-row-num">{initials(p.name)}</span>
 }
 
-function Bar({ onRank }: { onRank: boolean }) {
-  // Section anchors only exist on the home page, so from /rank they have to
-  // carry the path with them.
-  const at = (hash: string) => (onRank ? `/${hash}` : hash)
+export type Page = 'home' | 'rank' | 'blog'
+const BLOG_URL = '/blog'
+
+export function Bar({ page }: { page: Page }) {
+  // Section anchors only exist on the home page, so from /rank and /blog they
+  // have to carry the path with them.
+  const at = (hash: string) => (page === 'home' ? hash : `/${hash}`)
   // One list, rendered twice: the bar on a wide screen, the menu on a narrow
   // one. A second copy is how the two keep the same sections forever.
   const links = (
     <>
-      <a href={RANK_URL} aria-current={onRank ? 'page' : undefined}>Rankings</a>
+      <a href={RANK_URL} aria-current={page === 'rank' ? 'page' : undefined}>Rankings</a>
+      <a href={BLOG_URL} aria-current={page === 'blog' ? 'page' : undefined}>Achievements</a>
       <a href={at('#partners')}>Partners</a>
       <a href={at('#sponsorship')}>Sponsorship</a>
     </>
@@ -151,7 +156,7 @@ function Bar({ onRank }: { onRank: boolean }) {
   return (
     <header className="sx-bar">
       <div className="sx-bar-in">
-        <a className="sx-brand" href={onRank ? '/' : '#top'}>
+        <a className="sx-brand" href={page === 'home' ? '#top' : '/'}>
           <img src="/Logo PB SOR.png" alt="" />
           <span>PB SOR</span>
         </a>
@@ -177,12 +182,12 @@ function Bar({ onRank }: { onRank: boolean }) {
   )
 }
 
-function End({ onRank, total }: { onRank: boolean; total: number }) {
-  const at = (hash: string) => (onRank ? `/${hash}` : hash)
+export function End({ page, total }: { page: Page; total: number }) {
+  const at = (hash: string) => (page === 'home' ? hash : `/${hash}`)
   return (
     <footer className="sx-end">
       <div className="sx-wrap sx-end-in">
-        <a className="sx-end-brand" href={onRank ? '/' : '#top'}>
+        <a className="sx-end-brand" href={page === 'home' ? '#top' : '/'}>
           <img src="/Logo PB SOR.png" alt="PB SOR" />
         </a>
         <nav className="sx-end-cols">
@@ -190,6 +195,7 @@ function End({ onRank, total }: { onRank: boolean; total: number }) {
             <h4>Club</h4>
             <a href={RANK_URL}>Ranking overview</a>
             <a href={at('#rankings')}>Divisions &amp; tiers</a>
+            <a href={BLOG_URL}>Achievements</a>
             <a href={at('#partners')}>Partners</a>
             <a href={at('#sponsorship')}>Sponsorship</a>
           </div>
@@ -211,16 +217,19 @@ function End({ onRank, total }: { onRank: boolean; total: number }) {
           <br />
           <span>&copy;{new Date().getFullYear()} PB SOR. All rights reserved.</span>
         </p>
-        <a className="sx-top" href={onRank ? '#' : '#top'}>Back to top <span aria-hidden="true">&uarr;</span></a>
+        <a className="sx-top" href={page === 'home' ? '#top' : '#'}>Back to top <span aria-hidden="true">&uarr;</span></a>
       </div>
     </footer>
   )
 }
 
 export function SecretLanding() {
-  // ponytail: two static pages, so plain links and a path check beat adding a
+  // ponytail: a few static pages, so plain links and a path check beat adding a
   // router to a tree that deliberately sits outside the app's own one.
-  const onRank = window.location.pathname.replace(/\/+$/, '') === RANK_URL
+  const path = window.location.pathname.replace(/\/+$/, '') || '/'
+  const onRank = path === RANK_URL
+  const slug = path.startsWith(BLOG_URL + '/') ? decodeURIComponent(path.slice(BLOG_URL.length + 1)) : null
+  const page: Page = onRank ? 'rank' : (path === BLOG_URL || slug) ? 'blog' : 'home'
 
   const { data: state } = useQuery({
     queryKey: ['tournament'],
@@ -229,8 +238,9 @@ export function SecretLanding() {
   })
 
   useEffect(() => {
-    document.title = onRank ? 'Rankings — PB SOR' : 'PB SOR — Medan'
-  }, [onRank])
+    // Blog pages title themselves once their post has loaded.
+    if (page !== 'blog') document.title = onRank ? 'Rankings — PB SOR' : 'PB SOR — Medan'
+  }, [onRank, page])
 
   // A hash that arrives with the document: the browser looks for #partners and
   // gives up well before React has mounted the section, so jump once the roster
@@ -311,11 +321,22 @@ export function SecretLanding() {
     </div>
   )
 
+  // ── Achievements: the list, or one post ─────────────────────────────────
+  if (page === 'blog') {
+    return (
+      <div className="sx-page">
+        <Bar page="blog" />
+        {slug ? <BlogPost slug={slug} /> : <BlogList />}
+        <End page="blog" total={players.length} />
+      </div>
+    )
+  }
+
   // ── The dedicated rankings page ──────────────────────────────────────────
   if (onRank) {
     return (
       <div className="sx-page" ref={root}>
-        <Bar onRank />
+        <Bar page="rank" />
         <section className="sx-rank sx-rank-page">
           <div className="sx-wrap">
             <p className="sx-label sx-rise">Ranking overview</p>
@@ -328,7 +349,7 @@ export function SecretLanding() {
             {divisions}
           </div>
         </section>
-        <End onRank total={players.length} />
+        <End page="rank" total={players.length} />
       </div>
     )
   }
@@ -336,7 +357,7 @@ export function SecretLanding() {
   // ── Home ─────────────────────────────────────────────────────────────────
   return (
     <div className="sx-page" ref={root}>
-      <Bar onRank={false} />
+      <Bar page="home" />
 
       <section className="sx-hero" id="top">
         <div className="sx-hero-shot">
@@ -380,6 +401,8 @@ export function SecretLanding() {
         </div>
       </section>
 
+      <LatestPosts />
+
       <section className="sx-sponsors" id="partners">
         <div className="sx-wrap">
           <p className="sx-label sx-rise">Partners</p>
@@ -421,7 +444,7 @@ export function SecretLanding() {
         </div>
       </section>
 
-      <End onRank={false} total={players.length} />
+      <End page="home" total={players.length} />
     </div>
   )
 }
@@ -431,8 +454,8 @@ export function SecretLanding() {
 // the right filter renders it white on the dark band:
 //   alpha = transparent PNG, light = opaque white bg, dark = opaque black bg.
 // The two that arrived as PDFs have no image yet, so they are set as names.
-type Tone = 'alpha' | 'light' | 'dark'
-const SPONSORS: { name: string; src?: string; tone?: Tone }[] = [
+export type Tone = 'alpha' | 'light' | 'dark'
+export const SPONSORS: { name: string; src?: string; tone?: Tone }[] = [
   { name: '729 Kopitien', src: '/sponsors/729-kopitien.png', tone: 'alpha' },
   { name: 'Artifindo Solar Energy', src: '/sponsors/artifindo-solar.png', tone: 'alpha' },
   { name: 'ATK Medan Grosir' },
