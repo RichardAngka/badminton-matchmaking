@@ -1,5 +1,32 @@
 {
+  "redirects": [
+    {
+      "source": "/admin/:p(waiting-player|waiting-list|history|player|internal|internal-match)",
+      "destination": "/match/:p",
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "(match|sparring)\\..*"
+        }
+      ]
+    },
+    {
+      "source": "/admin/internal/:rest*",
+      "destination": "/match/internal/:rest*",
+      "permanent": true,
+      "missing": [
+        {
+          "type": "host",
+          "value": "(match|sparring)\\..*"
+        }
+      ]
+    }
+  ],
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }

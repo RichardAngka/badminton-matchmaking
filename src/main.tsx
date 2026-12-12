@@ -5,42 +5,46 @@ import { BrowserRouter } from 'react-router-dom'
 import { App } from './App'
 import { AuthGate } from './AuthGate'
 import { SecretLanding } from './components/SecretLanding'
-import { SPARRING_BASE, Sparring, onSparringHost } from './components/Sparring'
+import { Sparring } from './components/Sparring'
+import { BlogAdmin } from './components/BlogAdmin'
+import { pickApp } from './route'
 import './App.css'
 
 const qc = new QueryClient()
 
-// The public page owns the root; the matchmaking tool lives under /admin.
-// Branching here instead of inside App keeps the public page clear of the auth
-// gate and of App's session hooks — it reads one roster row and nothing else.
-// Anyone may view /admin; AuthGate only decides who gets to edit.
-// The friendly-match board stands alone, at /sparring or on its own sparring.*
-// subdomain (where it owns the whole host): its own router so <base>/login lands
-// back on the board, and no matchmaking chrome around it.
-const isSparring = onSparringHost || /^\/sparring(\/|$)/.test(window.location.pathname)
-const isAdminApp = !isSparring && /^\/admin(\/|$)/.test(window.location.pathname)
+// One bundle, four apps, picked by host and path (rules and checks in route.ts):
+// - the public landing owns /, /rank and /blog/*;
+// - the matchmaking tool lives on match.* or under /match (it used to be /admin;
+//   vercel.json redirects the old links);
+// - /admin is now the blog editor, for app_metadata admins only;
+// - sparring keeps its sparring.* host and /sparring path.
+// Each tool gets its own router so <base>/login lands back on that tool.
+const pick = pickApp(window.location.hostname, window.location.pathname)
 
-// Anything outside the two public pages goes back to the front door rather than
-// rendering the landing under a URL that does not exist. Done before render so
-// there is no flash of the wrong page; /admin polices its own paths inside App.
-const PUBLIC_PATHS = ['/', '/rank']
-const here = window.location.pathname.replace(/\/+$/, '') || '/'
-if (!isAdminApp && !isSparring && !PUBLIC_PATHS.includes(here)) window.location.replace('/')
+// Anything outside those goes back to the front door rather than rendering the
+// landing under a URL that does not exist. Done before render so there is no
+// flash of the wrong page; each tool polices its own paths inside.
+if (pick.app === 'home') window.location.replace('/')
+
+function Root() {
+  if (pick.app === 'home') return null
+  const base = pick.base || undefined
+  switch (pick.app) {
+    case 'match':
+      return <BrowserRouter basename={base}><AuthGate><App /></AuthGate></BrowserRouter>
+    case 'sparring':
+      return <BrowserRouter basename={base}><AuthGate><Sparring /></AuthGate></BrowserRouter>
+    case 'blogAdmin':
+      return <BrowserRouter basename={base}><AuthGate heading="Admin blog"><BlogAdmin /></AuthGate></BrowserRouter>
+    case 'landing':
+      return <SecretLanding />
+  }
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={qc}>
-      {isAdminApp ? (
-        /* basename keeps every route inside App written from the root, so the
-           move cost one attribute rather than a rewrite of its tab table. */
-        <BrowserRouter basename="/admin">
-          <AuthGate><App /></AuthGate>
-        </BrowserRouter>
-      ) : isSparring ? (
-        <BrowserRouter basename={SPARRING_BASE || undefined}>
-          <AuthGate><Sparring /></AuthGate>
-        </BrowserRouter>
-      ) : <SecretLanding />}
+      <Root />
     </QueryClientProvider>
   </StrictMode>,
 )

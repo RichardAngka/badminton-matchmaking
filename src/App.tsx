@@ -338,7 +338,7 @@ export function App() {
               <Icon name="flag" /><span>Ranking</span>
             </button>
           )}
-          {/* ponytail: hidden entry — only shows once you've typed /admin/internal */}
+          {/* ponytail: hidden entry — only shows once you've typed /match/internal */}
           {mainTab === 'internal' && (
             <button className={`nav-item nav-desk${pathname !== '/internal/player' ? ' active' : ''}`}
               onClick={() => setMainTab('internal')}>

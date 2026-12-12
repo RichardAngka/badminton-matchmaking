@@ -607,7 +607,7 @@ body::before {
   flex-shrink: 0; letter-spacing: .02em;
 }
 
-/* ── Check-in composer (/admin/player) ──────────────────────────────────────
+/* ── Check-in composer (/match/player) ──────────────────────────────────────
    Checking twenty arrivals in is one task repeated, not twenty separate ones,
    so the form sits above the roster and stays open: type a name, press Enter,
    type the next. Grade, gender and type are closed sets of two to four, which
@@ -1239,7 +1239,7 @@ button.db-badge.bad:hover { background: rgba(244,96,108,.12); border-color: var(
   .section-title { font-size: 20px; }
 }
 
-/* ── Auth gate (/admin/login) ──────────────────────────────────────────────
+/* ── Auth gate (/match/login, /admin/login) ──────────────────────────────────────────────
    The staff door into the club's own board, so it wears the club's identity
    from the public page (navy field, metallic gold, Instrument Serif) instead of
    the tool's charcoal. The court is structure rather than wallpaper: real

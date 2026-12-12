@@ -11,7 +11,7 @@ const CAPTAINS: Record<string, TeamId> = {
   'captain1@sor.com': 1, 'captain2@sor.com': 2, 'captain3@sor.com': 3, 'captain4@sor.com': 4,
 }
 
-export function AuthGate({ children }: { children: React.ReactNode }) {
+export function AuthGate({ children, heading = 'Papan matchmaking' }: { children: React.ReactNode; heading?: string }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -37,6 +37,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     const role = {
       admin: session.user.user_metadata?.role === 'admin',
       team: CAPTAINS[session.user.email?.toLowerCase() ?? ''] ?? null,
+      editor: session.user.app_metadata?.role === 'admin',
     }
     return <RoleCtx.Provider value={role}>{children}</RoleCtx.Provider>
   }
@@ -89,7 +90,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
       <main className="auth-main">
         <div className="auth-lede">
-          <h1>{registering ? 'Password kapten' : 'Papan matchmaking'}</h1>
+          <h1>{registering ? 'Password kapten' : heading}</h1>
           <p>
             {registering
               ? 'Pakai email kapten tim Anda, lalu buat password baru.'

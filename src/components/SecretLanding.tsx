@@ -129,7 +129,7 @@ function Stage({ title, roster }: { title: string; roster: TourPlayer[] }) {
 }
 
 function Face({ p }: { p: TourPlayer }) {
-  // Photos are set on /admin/internal/player; anyone without one shows initials.
+  // Photos are set on /match/internal/player; anyone without one shows initials.
   return p.photo
     ? <img src={p.photo} alt="" loading="lazy" />
     : <span className="sx-row-num">{initials(p.name)}</span>
