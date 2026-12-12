@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useBlocker, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCreateBlockNote } from '@blocknote/react'
 import { BlockNoteView } from '@blocknote/mantine'
 import '@blocknote/core/fonts/inter.css'
 import '@blocknote/mantine/style.css'
 import { deletePost, fetchPostById, savePost, uploadBlogImage } from '../supabase'
-import { slugFor } from '../blog'
+import { cleanSlug, slugFor } from '../blog'
 import type { Post } from '../types'
 
 // Loaded only through React.lazy from BlogAdmin: BlockNote + Mantine are heavy
@@ -43,18 +43,32 @@ function Form({ post }: { post: Post }) {
 
   const set = <K extends keyof Fields>(k: K, v: Fields[K]) => { setF(x => ({ ...x, [k]: v })); setDirty(true) }
 
-  // Unsaved work: warn before the tab closes or reloads.
+  // A ref as well as state: delete clears it and navigates in the same tick,
+  // before the state update would reach the blocker.
+  const dirtyRef = useRef(false)
+  dirtyRef.current = dirty
+
+  // Unsaved work, leaving the app: tab close, reload, typed URL.
   useEffect(() => {
     if (!dirty) return
-    const warn = (e: BeforeUnloadEvent) => { e.preventDefault() }
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }  // returnValue: older Chromium/WebKit
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
 
+  // Unsaved work, leaving within the app: back link, logo, browser Back.
+  const blocker = useBlocker(() => dirtyRef.current)
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return
+    if (confirm('Ada perubahan yang belum disimpan. Tinggalkan halaman?')) blocker.proceed()
+    else blocker.reset()
+  }, [blocker])
+
   async function save(published = f.published) {
     setErr(''); setNote('')
-    const title = f.title.trim(), slug = f.slug.trim()
-    if (!slug) return setErr('Slug wajib diisi.')
+    // Hand-typed slugs are flattened so /blog/<slug> always resolves.
+    const title = f.title.trim(), slug = cleanSlug(f.slug)
+    if (!slug) return setErr('Slug wajib diisi (huruf, angka, tanda -).')
     if (published && !title) return setErr('Judul wajib diisi sebelum terbit.')
     setBusy(true)
     try {
@@ -66,7 +80,9 @@ function Form({ post }: { post: Post }) {
       setF(x => ({ ...x, title, slug, published }))
       setDirty(false)
       setNote(published ? 'Tersimpan & terbit.' : 'Tersimpan.')
-      qc.invalidateQueries({ queryKey: ['posts', 'all'] })
+      // Every posts query, this post's own included: reopening it must not
+      // show (and then re-save over) the copy from before this save.
+      qc.invalidateQueries({ queryKey: ['posts'] })
     } catch (e) {
       setErr((e as Error).message)
     } finally {
@@ -85,19 +101,16 @@ function Form({ post }: { post: Post }) {
     if (!confirm(`Hapus "${f.title}"? Tidak bisa dibatalkan.`)) return
     try {
       await deletePost(post.id)
+      dirtyRef.current = false
       setDirty(false)
       qc.invalidateQueries({ queryKey: ['posts'] })
       navigate('/')
     } catch (e) { setErr((e as Error).message) }
   }
 
-  const back = (e: React.MouseEvent) => {
-    if (dirty && !confirm('Ada perubahan yang belum disimpan. Tinggalkan halaman?')) e.preventDefault()
-  }
-
   return (
     <main className="ba-main ba-edit">
-      <Link to="/" onClick={back} className="ba-side">← Semua post</Link>
+      <Link to="/" className="ba-side">← Semua post</Link>
 
       <label className="ba-field">Judul
         <input value={f.title} onChange={e => set('title', e.target.value)} />

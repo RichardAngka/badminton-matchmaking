@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { fitWithin, slugFor } from './blog.ts'
+import { cleanSlug, fitWithin, slugFor } from './blog.ts'
 import { GET, injectMeta } from '../api/post-meta.ts'
 import { readFileSync } from 'node:fs'
 
@@ -7,6 +7,10 @@ assert.equal(slugFor('PB SOR Juara Sirnas Medan 2026', 0), 'pb-sor-juara-sirnas-
 assert.equal(slugFor('Résultats: Ganda Putra!!', 0), 'resultats-ganda-putra')
 assert.equal(slugFor('🏆 ', 36), 'post-10')                 // nothing left → time fallback
 assert.equal(slugFor('a'.repeat(100), 0).length, 80)
+// Hand-typed slugs: anything that would break /blog/<slug> is flattened; nothing usable → ''.
+assert.equal(cleanSlug('Juara 2026/Medan?x#y'), 'juara-2026-medan-x-y')
+assert.equal(cleanSlug('juara-sirnas'), 'juara-sirnas')
+assert.equal(cleanSlug(' /?# '), '')
 
 assert.deepEqual(fitWithin(4000, 3000, 1600), { w: 1600, h: 1200 })
 assert.deepEqual(fitWithin(3000, 4000, 1600), { w: 1200, h: 1600 })

@@ -1,10 +1,14 @@
 // Blog helpers with no imports, so `node --experimental-strip-types src/blog.check.ts` can run them.
 
+/** Lowercase a-z0-9 and single dashes, at most 80 chars; '' when nothing usable is left. */
+export function cleanSlug(input: string): string {
+  return input.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '')
+}
+
 /** URL part from a title; a title with no ASCII letters or digits falls back to a time-based one. */
 export function slugFor(title: string, now: number): string {
-  const s = title.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '')
-  return s || `post-${now.toString(36)}`
+  return cleanSlug(title) || `post-${now.toString(36)}`
 }
 
 /** Scales (w, h) down so the longest side is at most `max`; never up. */

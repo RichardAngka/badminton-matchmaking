@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { BrowserRouter } from 'react-router-dom'
+import { BrowserRouter, RouterProvider, createBrowserRouter } from 'react-router-dom'
 import { App } from './App'
 import { AuthGate } from './AuthGate'
 import { SecretLanding } from './components/SecretLanding'
@@ -26,6 +26,15 @@ const pick = pickApp(window.location.hostname, window.location.pathname)
 // flash of the wrong page; each tool polices its own paths inside.
 if (pick.app === 'home') window.location.replace('/')
 
+// The blog admin runs on a data router: the editor needs useBlocker to stop
+// in-app navigation (logo, back link, browser Back) from dropping unsaved work.
+const blogRouter = pick.app === 'blogAdmin'
+  ? createBrowserRouter(
+    [{ path: '*', element: <AuthGate heading="Admin blog"><BlogAdmin /></AuthGate> }],
+    { basename: pick.base },
+  )
+  : null
+
 function Root() {
   if (pick.app === 'home') return null
   const base = pick.base || undefined
@@ -35,7 +44,7 @@ function Root() {
     case 'sparring':
       return <BrowserRouter basename={base}><AuthGate><Sparring /></AuthGate></BrowserRouter>
     case 'blogAdmin':
-      return <BrowserRouter basename={base}><AuthGate heading="Admin blog"><BlogAdmin /></AuthGate></BrowserRouter>
+      return <RouterProvider router={blogRouter!} />
     case 'landing':
       return <SecretLanding />
   }
